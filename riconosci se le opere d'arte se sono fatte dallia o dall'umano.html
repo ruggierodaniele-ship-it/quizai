@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artisan vs Algorithm // Il Quiz dell'Arte</title>
+    <style>
+        :root {
+            --bg-color: #0d0e12;
+            --card-bg: #161820;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --human-color: #ff7640;
+            --ai-color: #00f2fe;
+            --accent: #8a2be2;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 650px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, var(--human-color), var(--ai-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 20%;
+            background: linear-gradient(90deg, var(--human-color), var(--accent));
+            transition: width 0.4s ease;
+        }
+
+        .artwork-stage {
+            width: 100%;
+            height: 320px;
+            background: #090a0d;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 20px;
+        }
+
+        .artwork-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        /* Contenitore di emergenza se l'immagine fallisce il caricamento */
+        .fallback-art {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e1b4b, #311042);
+            color: #fff;
+        }
+
+        .audio-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            gap: 25px;
+        }
+
+        .audio-visualizer {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+            height: 60px;
+        }
+
+        .bar {
+            width: 5px;
+            height: 15px;
+            background: var(--ai-color);
+            border-radius: 3px;
+            transition: height 0.2s ease;
+        }
+
+        .bar.playing {
+            animation: bounce 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes bounce {
+            0% { height: 10px; }
+            100% { height: 60px; }
+        }
+
+        .play-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .play-btn:hover {
+            background: white;
+            color: black;
+            transform: scale(1.05);
+        }
+
+        .artwork-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .art-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .art-type {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .btn-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .choice-btn {
+            padding: 16px 20px;
+            border-radius: 14px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .btn-human {
+            background: rgba(255, 118, 64, 0.1);
+            color: var(--human-color);
+            border: 1px solid rgba(255, 118, 64, 0.2);
+        }
+
+        .btn-human:hover {
+            background: var(--human-color);
+            color: #000;
+            box-shadow: 0 8px 20px rgba(255, 118, 64, 0.3);
+        }
+
+        .btn-ai {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--ai-color);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+        }
+
+        .btn-ai:hover {
+            background: var(--ai-color);
+            color: #000;
+            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.3);
+        }
+
+        .btn-subtext {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(22, 24, 32, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .feedback-status {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .feedback-text {
+            color: var(--text-muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            max-width: 80%;
+        }
+
+        .next-btn {
+            background: var(--text-main);
+            color: var(--bg-color);
+            border: none;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .end-screen {
+            display: none;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .score-big {
+            font-size: 4rem;
+            font-weight: 800;
+            margin: 20px 0;
+            background: linear-gradient(45deg, #00f2fe, #8a2be2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="game-play">
+            <div class="game-header">
+                <h1>Artisan vs Algorithm</h1>
+                <div class="stats">Score: <span id="score-count">0</span>/5</div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress"></div>
+            </div>
+
+            <div class="artwork-stage" id="stage-box">
+                <img src="" id="art-image" class="artwork-image" alt="Artwork" onerror="triggerFallback()">
+                
+                <div id="audio-player-zone" class="audio-container">
+                    <div class="audio-visualizer">
+                        <div class="bar" style="animation-delay: 0.1s"></div>
+                        <div class="bar" style="animation-delay: 0.4s"></div>
+                        <div class="bar" style="animation-delay: 0.2s"></div>
+                        <div class="bar" style="animation-delay: 0.6s"></div>
+                        <div class="bar" style="animation-delay: 0.3s"></div>
+                    </div>
+                    <button id="custom-play-btn" class="play-btn" onclick="toggleSynthesizer()">
+                        <span id="play-icon">▶</span> <span id="play-text">Ascolta la Canzone</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="artwork-info">
+                <div class="art-title" id="art-title">Caricamento...</div>
+                <div class="art-type" id="art-type">Tipo</div>
+            </div>
+
+            <div class="btn-container">
+                <button class="choice-btn btn-human" onclick="submitAnswer('human')">
+                    <span>Umano</span>
+                    <span class="btn-subtext">Made by Soul</span>
+                </button>
+                <button class="choice-btn btn-ai" onclick="submitAnswer('ai')">
+                    <span>I.A.</span>
+                    <span class="btn-subtext">Made by Code</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="game-end" class="end-screen">
+            <h2>Test di Turing Completato</h2>
+            <div class="score-big" id="final-score">0/5</div>
+            <p id="rank-text" style="color: var(--text-muted); margin-bottom: 30px;"></p>
+            <button class="next-btn" onclick="resetGame()">Gioca Ancora</button>
+        </div>
+
+        <div class="feedback-overlay" id="feedback">
+            <div class="feedback-status" id="feedback-status">Corretto!</div>
+            <div class="feedback-text" id="feedback-explanation">Spiegazione</div>
+            <button class="next-btn" onclick="nextRound()">Continua</button>
+        </div>
+    </div>
+
+    <script>
+        // Immagini aggiornate a server ad alta stabilità (Picsum statico)
+        const fullDataset = [
+            { id: "art_01", title: "Agnus Dei (Scultura Classica)", type: "Scultura", creator: "human", image: "https://picsum.photos/id/342/600/400", isAudioRound: false, explanation: "Un dettaglio di un monumento classico scolpito interamente a mano nel marmo bianco." },
+            { id: "art_02", title: "The Electric Dream of Eve", type: "Pittura Digitale", creator: "ai", image: "https://picsum.photos/id/1062/600/400", isAudioRound: false, explanation: "Un mix di geometrie e neon surreali generato dall'algoritmo matematico a diffusione stocastica." },
+            { id: "art_03", title: "Composizione Astratta Geometrica", type: "Quadro / Astrattismo", creator: "human", image: "https://picsum.photos/id/364/600/400", isAudioRound: false, explanation: "Linee architettoniche reali e campiture di colore stese a olio su una tela fisica da un pittore milanese." },
+            { id: "art_04", title: "The Digital Renaissance", type: "Affresco Algoritmico", creator: "ai", image: "https://picsum.photos/id/64/600/400", isAudioRound: false, explanation: "Un pattern che simula l'architettura rinascimentale, generato analizzando centinaia di piante prospettiche del '500." },
+            { id: "art_05", title: "Frammenti di Luce nel Deserto", type: "Fotografia Artistica", creator: "human", image: "https://picsum.photos/id/1025/600/400", isAudioRound: false, explanation: "Uno scatto reale d'autore focalizzato sul contrasto della luce naturale e la solitudine della natura." },
+            { id: "art_06", title: "Algoritmo Notturno in Do Minore", type: "Musica / Sintetizzatore", creator: "ai", image: "", isAudioRound: true, explanation: "Questa traccia audio è generata calcolando onde sonore sinusoidali sul momento dal tuo computer." },
+            { id: "art_07", title: "La Danza delle Ombre", type: "Installazione Urbana", creator: "human", image: "https://picsum.photos/id/96/600/400", isAudioRound: false, explanation: "Un'installazione metallica reale fotografata all'aperto, progettata per interagire con i passanti." },
+            { id: "art_08", title: "Cyberpunk Metropolis Concept", type: "Architettura Futurista", creator: "ai", image: "https://picsum.photos/id/60/600/400", isAudioRound: false, explanation: "Un rendering concettuale di una città iper-tecnologica generato istantaneamente partendo da parole chiave." },
+            { id: "art_09", title: "Canto della Rete Logica", type: "Musica / Sperimentale", creator: "ai", image: "", isAudioRound: true, explanation: "Intervalli di note generati a cascata da una IA procedurale priva di direzione artistica conscia." },
+            { id: "art_10", title: "Studio Accademico di Strutture", type: "Disegno a Carboncino", creator: "human", image: "https://picsum.photos/id/160/600/400", isAudioRound: false, explanation: "Un disegno tecnico d'accademia vecchio stile, realizzato su carta ruvida usando grafite e sfumino." },
+            { id: "art_11", title: "Ritratto di un'Antica Illusione", type: "Quadro / Stile Fiammingo", creator: "ai", image: "https://picsum.photos/id/625/600/400", isAudioRound: false, explanation: "Un finto dipinto d'epoca generato da una rete neurale avversaria (GAN) che simula le crepe dell'olio." },
+            { id: "art_12", title: "Il Peso del Tempo", type: "Scultura Organica", creator: "human", image: "https://picsum.photos/id/124/600/400", isAudioRound: false, explanation: "Un'opera d'artigianato reale creata modellando elementi legnosi e pietre erose dal tempo." },
+            { id: "art_13", title: "Riflessi Notturni a Tokyo", type: "Street Photography", creator: "human", image: "https://picsum.photos/id/302/600/400", isAudioRound: false, explanation: "Uno scatto rubato di notte sotto la pioggia da un fotografo professionista che inseguiva i riflessi dei fari." },
+            { id: "art_14", title: "Echoes of the Void", type: "Musica / Ambient Drone", creator: "ai", image: "", isAudioRound: true, explanation: "Suoni d'atmosfera generati sovrapponendo oscillazioni di frequenze calcolate da un software autonomo." },
+            { id: "art_15", title: "Origami Monumentale Geometrico", type: "Scultura in Carta", creator: "human", image: "https://picsum.photos/id/431/600/400", isAudioRound: false, explanation: "Una struttura geometrica complessa ottenuta piegando rigorosamente a mano un foglio di cartone rigido." }
+        ];
+
+        let activeDataset = []; 
+        let currentRound = 0;
+        let score = 0;
+        let audioCtx = null;
+        let synthInterval = null;
+        let isPlayingSynth = false;
+
+        if (!window.globalGameHistory) {
+            window.globalGameHistory = [];
+        }
+
+        const gamePlayDiv = document.getElementById('game-play');
+        const gameEndDiv = document.getElementById('game-end');
+        const feedbackDiv = document.getElementById('feedback');
+        const imgElement = document.getElementById('art-image');
+        
+        // FUNZIONE FAILSAFE: Genera arte astratta via codice se la rete si blocca
+        function triggerFallback() {
+            const data = activeDataset[currentRound];
+            if (data && !data.isAudioRound) {
+                imgElement.style.display = 'none';
+                
+                // Rimuove eventuali vecchi fallback per evitare duplicati
+                const oldFallback = document.getElementById('emergency-canvas');
+                if (oldFallback) oldFallback.remove();
+
+                const fallbackDiv = document.createElement('div');
+                fallbackDiv.id = 'emergency-canvas';
+                fallbackDiv.className = 'fallback-art';
+                
+                // Genera gradienti unici basati sul titolo del round
+                if (data.creator === 'ai') {
+                    fallbackDiv.style.background = "linear-gradient(135deg, #00f2fe 0%, #8a2be2 100%)";
+                    fallbackDiv.innerHTML = `<div>[ ERROR: Connessione Immagine Protetta ]<br><br><span style="font-size:1.2rem; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,0.5)">PROPRIETÀ GENERATIVA DIGITALE 0x${data.id}</span></div>`;
+                } else {
+                    fallbackDiv.style.background = "linear-gradient(135deg, #ff7640 0%, #7c2d12 100%)";
+                    fallbackDiv.innerHTML = `<div>[ ERROR: Connessione Immagine Protetta ]<br><br><span style="font-size:1.2rem; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,0.5)">OPERA MATERICA STRUTTURATA ARTIGIANALE</span></div>`;
+                }
+                
+                document.getElementById('stage-box').insertBefore(fallbackDiv, document.getElementById('audio-player-zone'));
+            }
+        }
+
+        function prepareGamePool() {
+            let seenQuestions = [...window.globalGameHistory];
+            let available = fullDataset.filter(q => !seenQuestions.includes(q.id));
+            
+            if (available.length < 5) {
+                let justPlayedIds = activeDataset.map(q => q.id);
+                seenQuestions = [...justPlayedIds]; 
+                available = fullDataset.filter(q => !seenQuestions.includes(q.id));
+            }
+            
+            for (let i = available.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [available[i], available[j]] = [available[j], available[i]];
+            }
+            
+            activeDataset = available.slice(0, 5);
+            
+            activeDataset.forEach(q => {
+                if (!window.globalGameHistory.includes(q.id)) {
+                    window.globalGameHistory.push(q.id);
+                }
+            });
+        }
+
+        function initRound() {
+            const data = activeDataset[currentRound];
+            stopSynthesizer();
+
+            // Rimuove l'arte generata dal meccanismo di emergenza del round precedente
+            const oldFallback = document.getElementById('emergency-canvas');
+            if (oldFallback) oldFallback.remove();
+
+            document.getElementById('art-title').innerText = data.title;
+            document.getElementById('art-type').innerText = data.type;
+            document.getElementById('score-count').innerText = score;
+            document.getElementById('progress').style.width = ((currentRound + 1) / activeDataset.length * 100) + '%';
+
+            const audioZone = document.getElementById('audio-player-zone');
+
+            if(data.isAudioRound) {
+                imgElement.style.display = 'none';
+                audioZone.style.display = 'flex';
+            } else {
+                imgElement.src = data.image;
+                imgElement.style.display = 'block';
+                audioZone.style.display = 'none';
+            }
+        }
+
+        function toggleSynthesizer() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (isPlayingSynth) {
+                stopSynthesizer();
+            } else {
+                startSynthesizer();
+            }
+        }
+
+        function startSynthesizer() {
+            isPlayingSynth = true;
+            document.getElementById('play-icon').innerText = "■";
+            document.getElementById('play-text').innerText = "Ferma Audio";
+            
+            const bars = document.querySelectorAll('.bar');
+            bars.forEach(bar => bar.classList.add('playing'));
+
+            const noteMelodia = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+            let step = 0;
+
+            synthInterval = setInterval(() => {
+                if (!audioCtx) return;
+
+                let osc = audioCtx.createOscillator();
+                let gainNode = audioCtx.createGain();
+                let notaScelta = noteMelodia[(step + Math.floor(Math.random() * 3)) % noteMelodia.length];
+                
+                osc.type = step % 2 === 0 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(notaScelta, audioCtx.currentTime);
+                
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+                step++;
+            }, 250);
+        }
+
+        function stopSynthesizer() {
+            isPlayingSynth = false;
+            if(synthInterval) {
+                clearInterval(synthInterval);
+                synthInterval = null;
+            }
+            const playIcon = document.getElementById('play-icon');
+            const playText = document.getElementById('play-text');
+            if(playIcon && playText) {
+                playIcon.innerText = "▶";
+                playText.innerText = "Ascolta la Canzone";
+            }
+            const bars = document.querySelectorAll('.bar');
+            bars.forEach(bar => bar.classList.remove('playing'));
+        }
+
+        function submitAnswer(guess) {
+            const data = activeDataset[currentRound];
+            const isCorrect = (guess === data.creator);
+            stopSynthesizer();
+
+            const statusTarget = document.getElementById('feedback-status');
+            if(isCorrect) {
+                score++;
+                statusTarget.innerText = "Esatto!";
+                statusTarget.style.color = "var(--ai-color)";
+            } else {
+                statusTarget.innerText = "Sbagliato!";
+                statusTarget.style.color = "var(--human-color)";
+            }
+
+            document.getElementById('feedback-explanation').innerText = data.explanation;
+            feedbackDiv.classList.add('active');
+        }
+
+        function nextRound() {
+            feedbackDiv.classList.remove('active');
+            currentRound++;
+
+            if(currentRound < activeDataset.length) {
+                initRound();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            gamePlayDiv.style.display = 'none';
+            gameEndDiv.style.display = 'block';
+            document.getElementById('final-score').innerText = `${score} / ${activeDataset.length}`;
+            
+            const rankTarget = document.getElementById('rank-text');
+            if(score === 5) {
+                rankTarget.innerText = "Impressionante. Hai l'occhio clinico di un critico d'arte! Sei totalmente immune ai deepfake!";
+            } else if (score >= 3) {
+                rankTarget.innerText = "Buon risultato. Riesci a distinguere l'anima dall'algoritmo nella maggior parte dei casi.";
+            } else {
+                rankTarget.innerText = "L'intelligenza artificiale ti ha ingannato. I confini digitali si stanno facendo davvero labili.";
+            }
+        }
+
+        function resetGame() {
+            currentRound = 0;
+            score = 0;
+            gameEndDiv.style.display = 'none';
+            gamePlayDiv.style.display = 'block';
+            prepareGamePool(); 
+            initRound();
+        }
+
+        window.onload = function() {
+            prepareGamePool();
+            initRound();
+        };
+    </script>
+</body>
+</html>
